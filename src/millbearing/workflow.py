@@ -10,6 +10,7 @@ from .strip_features.service import rolling_learn_geometry, rolling_signal_row, 
 from .vibration_lda.service import rolling_fit, rolling_paired, rolling_local_sensitivity, rolling_measurement_uncertainty, rolling_grouped_fit_effects, rolling_attribution_breakdown, rolling_scored_revisions, rolling_low_high_accounts
 from .roll_validation.service import rolling_calibrate, rolling_evaluate, rolling_benchmark, rolling_audit_residuals, rolling_reliability_points, rolling_choose_operating_threshold
 from .stand_drift.service import rolling_watch, rolling_conditional_population, rolling_isolate_mix, rolling_paired_historical_reasons, rolling_observable_shift_alerts
+from .drift_alarm.service import rolling_drift_alarm
 from .roll_crew.service import rolling_build_plan, rolling_judge, rolling_affected, rolling_reserve_sensitivity, rolling_availability_impact
 from .maintenance_permit.service import rolling_fingerprint
 
@@ -40,6 +41,9 @@ class Session:
         baseline = rolling_benchmark([row.target for row in rolling_training if not row.censored],rolling_CLASSIFICATION)
         self.validation = rolling_evaluate(rolling_paired(self.model,audit_rows),self.calibration,baseline,rolling_CLASSIFICATION)
         self.shift = rolling_watch(rolling_training,tuple(self.live_signals.values()),self.geometry)
+        rolling_mature_history = rolling_training + cal_rows + audit_rows
+        self.drift_alarm = rolling_drift_alarm(tuple(self.live_signals.values()),
+                                               rolling_mature_history, self.geometry)
         self.candidates = tuple(rolling_judge(ticket,self.live_signals[ticket.reference],self.calibration,
                                       rolling_support_check(self.live_signals[ticket.reference],self.geometry,
                                                     {row.area for row in rolling_training}),self.model)
@@ -70,6 +74,7 @@ class Session:
                 'audited_records':rolling_scored_revisions(self.model,self.audit),
                 'conditional_drift':rolling_conditional_population(self.shift,self.training,incoming),
                 'composition':rolling_isolate_mix(self.training,incoming),
+                'drift_alarm':self.drift_alarm.public(),
                 'capacity_sensitivity':rolling_reserve_sensitivity(self.candidates,rolling_BASE_CAPACITY,()),
                 'area_impact':rolling_availability_impact(self.candidates,rolling_BASE_CAPACITY)}
 
@@ -96,6 +101,10 @@ class Session:
 
     def rejection_manifest(self):
         return [asdict(rolling_item) for rolling_item in self.source.rejected]
+
+    def shift_alarm(self):
+        """漂移区当班异常率预警（同工位构成基线，缺基线待补证）。"""
+        return self.drift_alarm.public()
 
     def difference(self, capacity, unavailable):
         before = self.preview()[1]

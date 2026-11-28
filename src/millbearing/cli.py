@@ -11,7 +11,7 @@ def rolling_main(arguments=None):
     rolling_command.add_argument('--source',type=Path,default=rolling_DEFAULT_INPUT)
     rolling_command.add_argument('--clock',type=Path,default=rolling_DEFAULT_CLOCK)
     rolling_actions = rolling_command.add_subparsers(dest='command',required=True)
-    for name in ('evidence','rejections'):
+    for name in ('evidence','rejections','shift-alarm'):
         rolling_actions.add_parser(name)
     for name in ('plan','compare','export'):
         rolling_task = rolling_actions.add_parser(name)
@@ -28,6 +28,8 @@ def rolling_main(arguments=None):
             report=session.evidence()
         elif rolling_config.command=='rejections':
             report=session.rejection_manifest()
+        elif rolling_config.command=='shift-alarm':
+            report=session.shift_alarm()
         elif rolling_config.command=='record':
             report=session.explain(rolling_config.reference)
         elif rolling_config.command=='plan':

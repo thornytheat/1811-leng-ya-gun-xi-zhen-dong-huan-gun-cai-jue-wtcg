@@ -92,6 +92,10 @@ def rolling_evidence():
 def rolling_diagnostics():
     return current().diagnostics()
 
+@app.get('/api/shift-alarm')
+def rolling_shift_alarm():
+    return current().shift_alarm()
+
 @app.get('/api/rejections')
 def rolling_rejections():
     return {'rows':current().rejection_manifest()}
